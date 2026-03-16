@@ -18,6 +18,7 @@ crash.log
 
 # Docker
 *.log
+!scripts/log-analyzer/sample.log
 
 # OS files
 .DS_Store

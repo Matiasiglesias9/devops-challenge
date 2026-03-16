@@ -1,0 +1,56 @@
+2025-03-15 08:00:01 INFO  Application starting up
+2025-03-15 08:00:02 INFO  Loading configuration from /etc/app/config.yaml
+2025-03-15 08:00:02 DEBUG Config loaded: log_level=info, workers=4
+2025-03-15 08:00:03 INFO  Connecting to database at db-host:5432
+2025-03-15 08:00:04 INFO  Database connection established
+2025-03-15 08:00:05 INFO  Starting HTTP server on port 8000
+2025-03-15 08:00:05 INFO  Health check endpoint registered at /health
+2025-03-15 08:00:06 INFO  Metrics endpoint registered at /metrics
+2025-03-15 08:00:10 INFO  Application ready to accept requests
+2025-03-15 08:01:12 INFO  GET /health 200 2ms
+2025-03-15 08:01:45 INFO  GET /info 200 3ms
+2025-03-15 08:02:00 WARN  Slow query detected: SELECT * FROM users (took 1200ms)
+2025-03-15 08:02:30 INFO  GET /api/users 200 1250ms
+2025-03-15 08:03:00 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:03:05 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:03:10 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:03:15 WARN  Circuit breaker opened for database service
+2025-03-15 08:03:30 ERROR Failed to process request: service unavailable
+2025-03-15 08:04:00 INFO  Retrying database connection (attempt 1/5)
+2025-03-15 08:04:15 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:04:30 INFO  Retrying database connection (attempt 2/5)
+2025-03-15 08:04:45 INFO  Database connection re-established
+2025-03-15 08:04:46 INFO  Circuit breaker closed
+2025-03-15 08:05:00 INFO  GET /health 200 1ms
+2025-03-15 08:05:30 INFO  GET /api/users 200 45ms
+2025-03-15 08:06:00 INFO  POST /api/users 201 120ms
+2025-03-15 08:06:30 WARN  Rate limit approaching for client 10.0.1.50 (85/100)
+2025-03-15 08:07:00 INFO  GET /metrics 200 5ms
+2025-03-15 08:07:30 ERROR Unexpected null value in user.email field
+2025-03-15 08:08:00 INFO  GET /api/users/42 200 12ms
+2025-03-15 08:08:30 WARN  Deprecated API endpoint called: /api/v1/legacy
+2025-03-15 08:09:00 INFO  GET /health 200 1ms
+2025-03-15 08:15:00 ERROR TLS certificate expiring in 7 days
+2025-03-15 08:15:30 INFO  GET /api/users 200 38ms
+2025-03-15 08:16:00 WARN  Memory usage at 78% (threshold: 80%)
+2025-03-15 08:16:30 INFO  GET /health 200 2ms
+2025-03-15 08:17:00 ERROR Failed to process request: service unavailable
+2025-03-15 08:17:30 INFO  POST /api/orders 201 200ms
+2025-03-15 08:18:00 INFO  GET /api/orders/100 200 15ms
+2025-03-15 08:18:30 ERROR Unexpected null value in user.email field
+2025-03-15 08:19:00 INFO  GET /health 200 1ms
+2025-03-15 08:19:30 WARN  Disk usage at 72% on /data volume
+2025-03-15 08:20:00 INFO  Running scheduled cleanup job
+2025-03-15 08:20:30 INFO  Cleanup job completed: removed 150 expired sessions
+2025-03-15 08:21:00 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:21:05 ERROR Database connection refused: timeout after 30s
+2025-03-15 08:30:00 INFO  Database connection re-established after failover
+2025-03-15 08:30:30 INFO  GET /health 200 1ms
+2025-03-15 08:31:00 INFO  GET /api/users 200 40ms
+2025-03-15 08:31:30 WARN  Slow query detected: SELECT * FROM orders WHERE status='pending' (took 980ms)
+2025-03-15 08:32:00 ERROR Unexpected null value in user.email field
+2025-03-15 08:32:30 INFO  GET /metrics 200 4ms
+2025-03-15 08:33:00 INFO  POST /api/users 201 95ms
+2025-03-15 08:33:30 ERROR TLS certificate expiring in 7 days
+2025-03-15 08:34:00 INFO  GET /health 200 1ms
+2025-03-15 08:34:30 INFO  GET /api/orders 200 55ms
