@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------------
+# terraform.tfvars.example
+#
+# Copy this file to terraform.tfvars and fill in real values.
+# This file demonstrates how to parameterize across environments.
+# ---------------------------------------------------------------------------
+
+# -- Common ------------------------------------------------------------------
+environment  = "dev"                     # Change to "staging" or "prod"
+location     = "East US 2"
+project_name = "devops"
+tenant_id    = "00000000-0000-0000-0000-000000000000"  # Azure AD tenant
+
+# -- AKS --------------------------------------------------------------------
+kubernetes_version       = "1.30"
+system_node_pool_count   = 2             # staging: 2,  prod: 3
+user_node_pool_min_count = 1             # staging: 2,  prod: 3
+user_node_pool_max_count = 3             # staging: 5,  prod: 10
+
+# -- ACR ---------------------------------------------------------------------
+acr_sku = "Standard"                     # staging: Standard, prod: Premium
+
+# -- Tags --------------------------------------------------------------------
+tags = {
+  owner   = "devops-team"
+  cost_center = "12345"
+}
