@@ -1,0 +1,124 @@
+# ---------------------------------------------------------------------------
+# CD Workflow
+#
+# Triggers after CI completes successfully on main.
+# Implements environment-based gating:
+#   dev     → auto-deploy
+#   staging → manual approval required
+#   prod    → manual approval + second reviewer concept
+# ---------------------------------------------------------------------------
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # =========================================================================
+  # 1. Deploy to Dev (automatic)
+  # =========================================================================
+  deploy-dev:
+    name: Deploy → Dev
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    environment:
+      name: dev
+      url: https://dev.example.com
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulate dev deployment
+        run: |
+          echo "============================================="
+          echo " DEPLOYING TO DEV"
+          echo "============================================="
+          echo "Image: devops-challenge-app:${{ github.sha }}"
+          echo ""
+          echo "Steps that would execute:"
+          echo "  1. az aks get-credentials --resource-group rg-devops-dev --name aks-devops-dev"
+          echo "  2. helm upgrade --install devops-app ./k8s/helm/devops-app \\"
+          echo "       --namespace devops --create-namespace \\"
+          echo "       -f k8s/helm/devops-app/values.yaml \\"
+          echo "       --set image.tag=${{ github.sha }}"
+          echo "  3. kubectl rollout status deployment/devops-app -n devops --timeout=120s"
+          echo ""
+          echo "  4. Run post-deploy health check:"
+          echo "     ./scripts/deploy-verifier/deploy_verifier.py --url https://dev.example.com/health"
+          echo "============================================="
+          echo "✅ Dev deployment simulated successfully"
+
+  # =========================================================================
+  # 2. Deploy to Staging (requires manual approval)
+  # =========================================================================
+  deploy-staging:
+    name: Deploy → Staging
+    runs-on: ubuntu-latest
+    needs: deploy-dev
+    environment:
+      name: staging
+      url: https://staging.example.com
+    # Note: The "staging" environment must be configured in GitHub repo settings
+    # with required reviewers to enforce the manual approval gate.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulate staging deployment
+        run: |
+          echo "============================================="
+          echo " DEPLOYING TO STAGING"
+          echo "============================================="
+          echo "Image: devops-challenge-app:${{ github.sha }}"
+          echo ""
+          echo "Steps that would execute:"
+          echo "  1. az aks get-credentials --resource-group rg-devops-staging --name aks-devops-staging"
+          echo "  2. helm upgrade --install devops-app ./k8s/helm/devops-app \\"
+          echo "       --namespace devops --create-namespace \\"
+          echo "       -f k8s/helm/devops-app/values-staging.yaml \\"
+          echo "       --set image.tag=${{ github.sha }}"
+          echo "  3. kubectl rollout status deployment/devops-app -n devops --timeout=180s"
+          echo "  4. Run smoke tests against staging"
+          echo "============================================="
+          echo "✅ Staging deployment simulated successfully"
+
+  # =========================================================================
+  # 3. Deploy to Prod (requires manual approval + second reviewer)
+  # =========================================================================
+  deploy-prod:
+    name: Deploy → Prod
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    environment:
+      name: production
+      url: https://app.example.com
+    # Note: The "production" environment must be configured in GitHub repo settings
+    # with TWO required reviewers to enforce the dual-approval gate.
+    # This implements the "second reviewer" concept via GitHub's native
+    # environment protection rules.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulate production deployment
+        run: |
+          echo "============================================="
+          echo " DEPLOYING TO PRODUCTION"
+          echo "============================================="
+          echo "Image: devops-challenge-app:${{ github.sha }}"
+          echo ""
+          echo "Steps that would execute:"
+          echo "  1. az aks get-credentials --resource-group rg-devops-prod --name aks-devops-prod"
+          echo "  2. helm upgrade --install devops-app ./k8s/helm/devops-app \\"
+          echo "       --namespace devops --create-namespace \\"
+          echo "       -f k8s/helm/devops-app/values-prod.yaml \\"
+          echo "       --set image.tag=${{ github.sha }}"
+          echo "  3. kubectl rollout status deployment/devops-app -n devops --timeout=300s"
+          echo "  4. Run post-deploy verification + canary analysis"
+          echo "============================================="
+          echo "✅ Production deployment simulated successfully"

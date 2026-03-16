@@ -1,0 +1,96 @@
+# ---------------------------------------------------------------------------
+# Reusable Workflow – Docker Build + Scan
+#
+# Called by ci.yml. Builds the Docker image, tags it, and scans it for
+# vulnerabilities using Trivy.
+# ---------------------------------------------------------------------------
+name: Reusable – Docker Build & Scan
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        description: "Docker image name (without registry prefix)"
+        required: true
+        type: string
+      dockerfile_path:
+        description: "Path to the Dockerfile"
+        required: false
+        type: string
+        default: "app/Dockerfile"
+      context:
+        description: "Docker build context"
+        required: false
+        type: string
+        default: "app"
+      push:
+        description: "Whether to push the image to a registry"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      image_tag:
+        description: "Full image tag that was built"
+        value: ${{ jobs.build-scan.outputs.image_tag }}
+
+jobs:
+  build-scan:
+    name: Build & Scan
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
+
+    steps:
+      # ------------------------------------------------------------------
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------------------
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ------------------------------------------------------------------
+      - name: Generate image metadata
+        id: meta
+        run: |
+          SHA_TAG="${{ inputs.image_name }}:${{ github.sha }}"
+          LATEST_TAG="${{ inputs.image_name }}:latest"
+          echo "sha_tag=${SHA_TAG}" >> "$GITHUB_OUTPUT"
+          echo "latest_tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+          echo "tags=${SHA_TAG},${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------------
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile_path }}
+          push: false
+          load: true
+          tags: |
+            ${{ steps.meta.outputs.sha_tag }}
+            ${{ steps.meta.outputs.latest_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ------------------------------------------------------------------
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.meta.outputs.sha_tag }}
+          format: "table"
+          exit-code: "1"                # Fail the build on CRITICAL/HIGH
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+
+      # ------------------------------------------------------------------
+      - name: Push image (if requested)
+        if: ${{ inputs.push }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile_path }}
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.sha_tag }}
+            ${{ steps.meta.outputs.latest_tag }}
