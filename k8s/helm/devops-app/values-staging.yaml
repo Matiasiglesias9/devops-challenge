@@ -1,0 +1,46 @@
+# ===========================================================================
+# Staging overrides
+# ===========================================================================
+
+replicaCount: 2
+
+image:
+  tag: "staging-latest"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 65
+  targetMemoryUtilizationPercentage: 75
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+  hosts:
+    - host: devops-app.staging.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: devops-app-staging-tls
+      hosts:
+        - devops-app.staging.example.com
+
+config:
+  APP_NAME: "devops-challenge-app"
+  LOG_LEVEL: "info"
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

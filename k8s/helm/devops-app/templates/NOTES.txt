@@ -1,0 +1,39 @@
+===========================================================
+  {{ include "devops-app.fullname" . }} has been installed!
+===========================================================
+
+Chart version : {{ .Chart.Version }}
+App version   : {{ .Chart.AppVersion }}
+
+{{- if .Values.ingress.enabled }}
+
+The application is available via Ingress:
+{{- range .Values.ingress.hosts }}
+  https://{{ .host }}
+{{- end }}
+
+Make sure your DNS (or /etc/hosts) points to the Ingress controller's
+external IP address.
+{{- else }}
+
+To access the application, run:
+
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} \
+    -l "app.kubernetes.io/name={{ include "devops-app.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" \
+    -o jsonpath="{.items[0].metadata.name}")
+
+  kubectl port-forward $POD_NAME 8000:{{ .Values.containerPort }}
+
+Then open http://localhost:8000
+{{- end }}
+
+Useful commands:
+
+  # Check rollout status
+  kubectl rollout status deployment/{{ include "devops-app.fullname" . }} -n {{ .Release.Namespace }}
+
+  # View logs
+  kubectl logs -l app.kubernetes.io/instance={{ .Release.Name }} -n {{ .Release.Namespace }} -f
+
+  # Health check
+  curl https://{{ (index .Values.ingress.hosts 0).host }}/health

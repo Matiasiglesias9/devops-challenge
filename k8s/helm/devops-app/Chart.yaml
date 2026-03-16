@@ -1,0 +1,16 @@
+apiVersion: v2
+name: devops-app
+description: Helm chart for the DevOps Challenge application
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+maintainers:
+  - name: devops-team
+    email: devops@example.com
+keywords:
+  - flask
+  - api
+  - devops-challenge
+home: https://github.com/example/devops-challenge
+sources:
+  - https://github.com/example/devops-challenge

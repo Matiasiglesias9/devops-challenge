@@ -1,0 +1,57 @@
+# ===========================================================================
+# Production overrides
+# ===========================================================================
+
+replicaCount: 3
+
+image:
+  tag: "1.0.0"
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: devops-app.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: devops-app-prod-tls
+      hosts:
+        - devops-app.example.com
+
+config:
+  APP_NAME: "devops-challenge-app"
+  LOG_LEVEL: "warning"
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - devops-app
+        topologyKey: kubernetes.io/hostname

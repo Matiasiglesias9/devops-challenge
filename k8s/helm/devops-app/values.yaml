@@ -1,0 +1,125 @@
+# ===========================================================================
+# Default values for devops-app (development environment)
+# ===========================================================================
+
+# -- Name overrides ----------------------------------------------------------
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Image -------------------------------------------------------------------
+image:
+  repository: devops-challenge-app
+  tag: ""  # Defaults to Chart.appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# -- Replicas & Autoscaling -------------------------------------------------
+replicaCount: 1
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# -- Pod Disruption Budget ---------------------------------------------------
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# -- Container resources -----------------------------------------------------
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+# -- Probes ------------------------------------------------------------------
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# -- Service -----------------------------------------------------------------
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+# -- Ingress -----------------------------------------------------------------
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: devops-app.dev.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: devops-app-tls
+      hosts:
+        - devops-app.dev.local
+
+# -- ServiceAccount ----------------------------------------------------------
+serviceAccount:
+  create: true
+  name: ""
+  annotations:
+    # Azure Workload Identity – conceptual annotation.
+    # In a real cluster, this links the K8s SA to an Azure Managed Identity
+    # via federated credentials (OIDC issuer).
+    azure.workload.identity/client-id: "00000000-0000-0000-0000-000000000000"
+
+# -- ConfigMap values --------------------------------------------------------
+config:
+  APP_NAME: "devops-challenge-app"
+  LOG_LEVEL: "debug"
+
+# -- Secret values (placeholders – in production, use External Secrets or CSI)
+secret:
+  DATABASE_URL: "cG9zdGdyZXM6Ly91c2VyOnBhc3NAZGItaG9zdDo1NDMyL2Ri"  # base64
+  API_KEY: "Y2hhbmdlLW1lLWluLXByb2R1Y3Rpb24="                        # base64
+
+# -- Pod anti-affinity -------------------------------------------------------
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - devops-app
+          topologyKey: kubernetes.io/hostname
+
+# -- Network Policy ----------------------------------------------------------
+networkPolicy:
+  enabled: true
+  ingressControllerNamespace: ingress-nginx
+
+# -- Node selector / tolerations ---------------------------------------------
+nodeSelector: {}
+tolerations: []
+
+# -- Container port ----------------------------------------------------------
+containerPort: 8000
